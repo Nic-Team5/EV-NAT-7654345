@@ -56,6 +56,13 @@
       <h2>Alege un set de exerciții</h2>
       <p>Subiecte oficiale, seturi de antrenament pe ani și antrenament pe capitole.</p>
     </div>
+    <% if (!questionCount) { %>
+    <div class="alert alert-error">
+      Baza de date nu conține exerciții. Local: rulează <code>npm run seed</code> și repornește serverul.
+      Pe Render: asigură-te că ai deployat versiunea curentă (încarcă automat exercițiile la prima pornire)
+      sau rulează <code>npm run seed</code> din tabul Shell al serviciului.
+    </div>
+    <% } %>
     <% groups.forEach(function(group) { %>
     <div class="subject-group">
       <h3 class="group-title">

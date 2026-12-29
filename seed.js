@@ -1502,9 +1502,26 @@ async function seed() {
   console.log(`Seed gata: ${SUBJECTS.length} materii, ${EXAMS.length} seturi, ${QUESTIONS.length} exerciții.`);
 }
 
-seed()
-  .then(() => process.exit(0))
-  .catch((err) => {
-    console.error('Seed eșuat:', err);
-    process.exit(1);
-  });
+module.exports = { seed };
+
+if (require.main === module) {
+  // `node seed.js --if-empty`: încarcă exercițiile doar dacă baza e goală,
+  // fără a șterge datele existente (folosit de postinstall, la npm install).
+  const ifEmpty = process.argv.includes('--if-empty');
+  (async () => {
+    if (ifEmpty) {
+      await db.init();
+      const { n } = await db.get(`SELECT COUNT(*) AS n FROM questions`);
+      if (n) {
+        console.log('Baza de date are deja exerciții – seed omis.');
+        return;
+      }
+    }
+    await seed();
+  })()
+    .then(() => process.exit(0))
+    .catch((err) => {
+      console.error('Seed eșuat:', err);
+      process.exit(1);
+    });
+}

@@ -475,7 +475,14 @@ app.use((err, req, res, next) => {
 // ============ PORNIRE ============
 
 db.init()
-  .then(() => {
+  .then(async () => {
+    // La prima pornire cu baza de date goală (ex. deploy nou pe Render),
+    // încărcăm automat banca de exerciții, fără a șterge datele existente.
+    const { n } = await db.get(`SELECT COUNT(*) AS n FROM questions`);
+    if (!n) {
+      console.log('Baza de date goală – încarc exercițiile (seed)...');
+      await require('./seed').seed();
+    }
     app.listen(PORT, () => {
       console.log(`Server pornit pe http://localhost:${PORT}`);
       console.log(`Admin: http://localhost:${PORT}/admin/login`);

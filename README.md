@@ -43,6 +43,47 @@ npm start             # http://localhost:3000
 
 Dezvoltare cu auto-restart: `npm run dev`. Verificare sintaxă: `npm test`.
 
+## Deploy pe Render
+
+Aplicația e pregătită pentru [Render](https://render.com) (Web Service, Node.js):
+ascultă pe `PORT` din mediu, iar exercițiile se încarcă **automat**, fără nicio
+comandă manuală: scriptul `postinstall` rulează după `npm install` / `npm ci`,
+iar serverul mai verifică o dată la pornire. Ambele încarcă cele 200 de exerciții
+doar dacă baza de date e goală și nu șterg datele existente.
+
+### Varianta 1 – Blueprint (recomandat)
+1. Pune codul într-un repo GitHub (vezi mai jos).
+2. În Render: **New → Blueprint**, conectează repo-ul. `render.yaml` din proiect
+   configurează automat serviciul web (plan free, Node 20, `npm ci` + `npm start`).
+3. La creare, setează valorile pentru `ADMIN_USER` și `ADMIN_PASS` (altfel rămân
+   credențialele implicite de dezvoltare `admin` / `parola123` — schimbă-le!).
+4. **Apply** → după deploy primești URL-ul `https://mate-interactiv.onrender.com`.
+
+### Varianta 2 – manual
+1. **New → Web Service**, conectează repo-ul GitHub.
+2. Setări: Runtime **Node**, Build Command `npm ci`, Start Command `npm start`,
+   Plan **Free** (sau Starter).
+3. Environment: `NODE_VERSION=20.20.2`, `ADMIN_USER`, `ADMIN_PASS`.
+4. **Create Web Service**.
+
+### De știut pe planul free
+- **Disc efemer**: fișierele (inclusiv `exam.db`) se resetează la fiecare deploy.
+  Exercițiile revin prin auto-seed, dar încercările/utilizatorii salvați se pierd
+  la redeploy. Pentru persistență: plan plătit + **Disk** montat la `/var/data`
+  și `DB_PATH=/var/data/exam.db` (vezi comentariile din `render.yaml`).
+- Serviciul **adoarme** după ~15 min de inactivitate; primul request ulterior
+  durează ~30–60 s (cold start).
+- Sesiunile admin/user sunt în memorie și se pierd la restart — normal pentru
+  acest tip de aplicație.
+
+### Pus codul pe GitHub
+```bash
+git add -A
+git commit -m "Aplicație interactivă de matematică + configurare Render"
+git push
+```
+
+
 ## Endpoint-uri API
 
 ### Publice

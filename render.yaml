@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: mate-interactiv
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 20.20.2
+      - key: ADMIN_USER
+        sync: false
+      - key: ADMIN_PASS
+        sync: false
+      # Pentru disc persistent (plan plătit), decomentează:
+      # - key: DB_PATH
+      #   value: /var/data/exam.db
+    # disk:
+    #   name: date
+    #   mountPath: /var/data
+    #   sizeGB: 1
