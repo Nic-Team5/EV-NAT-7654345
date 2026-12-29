@@ -1,0 +1,24 @@
+<nav class="navbar">
+  <div class="nav-container">
+    <div class="nav-logo">
+      <a href="/"><i class="fas fa-graduation-cap"></i> <span>EvaluareNațional</span></a>
+    </div>
+    <div class="nav-links">
+      <a href="/" class="nav-link <%- currentPage === 'home' ? 'active' : '' %>"><i class="fas fa-home"></i> Acasă</a>
+      <a href="/exam/1" class="nav-link <%- currentPage === 'exam' ? 'active' : '' %>"><i class="fas fa-book"></i> Matematică</a>
+      <a href="/exam/2" class="nav-link"><i class="fas fa-file-alt"></i> Română</a>
+      <a href="/admin/login" class="nav-link admin-link"><i class="fas fa-user-shield"></i> Admin</a>
+    </div>
+    <div class="nav-mobile">
+      <button class="mobile-menu-btn" id="mobileMenuBtn">
+        <i class="fas fa-bars"></i>
+      </button>
+    </div>
+  </div>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="/" class="mobile-link"><i class="fas fa-home"></i> Acasă</a>
+    <a href="/exam/1" class="mobile-link"><i class="fas fa-book"></i> Matematică</a>
+    <a href="/exam/2" class="mobile-link"><i class="fas fa-file-alt"></i> Română</a>
+    <a href="/admin/login" class="mobile-link"><i class="fas fa-user-shield"></i> Admin</a>
+  </div>
+</nav>

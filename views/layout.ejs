@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | Evaluare Națională</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="nav-logo">
+        <a href="/"><i class="fas fa-graduation-cap"></i> <span>EvaluareNațional</span></a>
+      </div>
+      <div class="nav-links">
+        <a href="/" class="nav-link <%- currentPage === 'home' ? 'active' : '' %>"><i class="fas fa-home"></i> Acasă</a>
+        <a href="/exam/1" class="nav-link <%- currentPage === 'exam' ? 'active' : '' %>"><i class="fas fa-book"></i> Matematică</a>
+        <a href="/exam/2" class="nav-link"><i class="fas fa-file-alt"></i> Română</a>
+        <a href="/admin/login" class="nav-link admin-link"><i class="fas fa-user-shield"></i> Admin</a>
+      </div>
+      <div class="nav-mobile">
+        <button class="mobile-menu-btn" id="mobileMenuBtn">
+          <i class="fas fa-bars"></i>
+        </button>
+      </div>
+    </div>
+    <div class="mobile-menu" id="mobileMenu">
+      <a href="/" class="mobile-link"><i class="fas fa-home"></i> Acasă</a>
+      <a href="/exam/1" class="mobile-link"><i class="fas fa-book"></i> Matematică</a>
+      <a href="/exam/2" class="mobile-link"><i class="fas fa-file-alt"></i> Română</a>
+      <a href="/admin/login" class="mobile-link"><i class="fas fa-user-shield"></i> Admin</a>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <%= content %>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <i class="fas fa-graduation-cap"></i> <strong>EvaluareNațional</strong>
+        <p>Pregătește-te gratuit pentru Evaluarea Națională și Bacalaureat. Subiecte reale, bareme oficiale, explicații pas cu pas.</p>
+      </div>
+      <div class="footer-links">
+        <h4>Resurse</h4>
+        <ul>
+          <li><a href="/">Pagina principală</a></li>
+          <li><a href="/exam/1">Matematică</a></li>
+          <li><a href="/exam/2">Română</a></li>
+          <li><a href="/admin/login">Admin</a></li>
+        </ul>
+      </div>
+      <div class="footer-info">
+        <h4>Contact</h4>
+        <p><i class="fas fa-envelope"></i> contact@evaluarenational.ro</p>
+        <p><i class="fas fa-phone"></i> 0800 123 456</p>
+        <p><i class="fas fa-clock"></i> Luni - Vineri: 08:00 - 20:00</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2026 EvaluareNațional. Toate drepturile rezervate.</p>
+    </div>
+  </footer>
+
+  <script src="/js/main.js"></script>
+</body>
+</html>

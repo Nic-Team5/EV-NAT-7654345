@@ -1,0 +1,110 @@
+<%- include('partials/head'); %>
+<%- include('partials/navbar'); %>
+
+<section class="hero">
+  <div class="hero-container">
+    <div class="hero-content">
+      <span class="badge">Gratuit • Fără cont</span>
+      <h1>Pregătește-te pentru <br><span class="text-gradient">Evaluarea Națională</span></h1>
+      <p class="hero-subtitle">Subiecte reale, bareme oficiale și explicații pas cu pas. Fără costuri, fără reclame.</p>
+      <div class="hero-actions">
+        <a href="/exam/1" class="btn btn-primary btn-large">
+          <i class="fas fa-play"></i> Începe simularea
+        </a>
+        <a href="/exam/2" class="btn btn-outline btn-large">
+          <i class="fas fa-book"></i> Subiect de Română
+        </a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-item">
+          <div class="stat-number">10+</div>
+          <div class="stat-label">Subiecte</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">100+</div>
+          <div class="stat-label">Întrebări</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">Gratuit</div>
+          <div class="stat-label">Fără cont</div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-card">
+        <i class="fas fa-check-circle hero-icon"></i>
+        <h3>Verifică răspunsurile imediat</h3>
+        <p>Vezi pe loc dacă ai răspuns corect sau greșit.</p>
+      </div>
+      <div class="hero-card">
+        <i class="fas fa-lightbulb hero-icon"></i>
+        <h3>Explicații pas cu pas</h3>
+        <p>Înțelegi cum se ajunge la răspunsul corect.</p>
+      </div>
+      <div class="hero-card">
+        <i class="fas fa-chart-line hero-icon"></i>
+        <h3>Urmărește progresul</h3>
+        <p>Vezi cum îți îmbunătăți rezultatele de la o simulare la alta.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="subjects">
+  <div class="container">
+    <div class="section-header">
+      <h2>Alege materia</h2>
+      <p>Selectează examenul pe care vrei să-l reprezinți.</p>
+    </div>
+    <div class="subjects-grid">
+      <% subjects.forEach(function(subject) { %>
+      <a href="/exam/<%= subject.id %>" class="subject-card">
+        <div class="subject-icon">
+          <i class="fas <% if(subject.name.toLowerCase().includes('mat')) { %>fa-calculator<% } else if(subject.name.toLowerCase().includes('rom')) { %>fa-file-alt<% } else { %>fa-book<% } %>"></i>
+        </div>
+        <div class="subject-info">
+          <h3><%= subject.name %></h3>
+          <p>Evaluare Națională / Bacalaureat</p>
+        </div>
+        <div class="subject-arrow">
+          <i class="fas fa-arrow-right"></i>
+        </div>
+      </a>
+      <% }); %>
+    </div>
+  </div>
+</section>
+
+<section class="features">
+  <div class="container">
+    <div class="section-header">
+      <h2>Cum funcționează</h2>
+      <p>Pregătește-te în trei pași simpli.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-number">1</div>
+        <div class="feature-icon"><i class="fas fa-book-open"></i></div>
+        <h3>Alege un subiect</h3>
+        <p>Selectează materia și anul examenului pe care vrei să-l reprezinți.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-number">2</div>
+        <div class="feature-icon"><i class="fas fa-question-circle"></i></div>
+        <h3>Rezolvă întrebările</h3>
+        <p>Răspunde la întrebările tip grilă, adevărat/fals și răspunsuri scurte.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-number">3</div>
+        <div class="feature-icon"><i class="fas fa-trophy"></i></div>
+        <h3>Vezi rezultatul</h3>
+        <p>Află imediat scorul și vezi explicațiile pentru fiecare exercițiu.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer'); %>
+<script src="/js/main.js"></script>
+</body>
+</html>
