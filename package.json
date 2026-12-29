@@ -1,19 +1,20 @@
 {
-  "name": "national-exam-server",
-  "version": "1.0.0",
-  "description": "Server Node.js pentru simulări de Evaluare Națională și Bacalaureat",
+  "name": "mate-interactiv",
+  "version": "2.0.0",
+  "description": "Aplicație web interactivă de antrenament la matematică (Evaluarea Națională + Bacalaureat M1/M2)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
     "seed": "node seed.js",
-    "test": "node --check server.js && node --check db.js && node --check seed.js"
+    "test": "node --check server.js && node --check db.js && node --check seed.js && node --check public/js/exam.js && node --check public/js/main.js"
   },
   "keywords": [
     "nodejs",
     "express",
     "sqlite",
     "education",
+    "matematica",
     "bacalaureat",
     "evaluare nationala"
   ],

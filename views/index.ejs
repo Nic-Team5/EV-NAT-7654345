@@ -4,47 +4,47 @@
 <section class="hero">
   <div class="hero-container">
     <div class="hero-content">
-      <span class="badge">Gratuit • Fără cont</span>
-      <h1>Pregătește-te pentru <br><span class="text-gradient">Evaluarea Națională</span></h1>
-      <p class="hero-subtitle">Subiecte reale, bareme oficiale și explicații pas cu pas. Fără costuri, fără reclame.</p>
+      <span class="badge">Gratuit • Fără cont • Doar matematică</span>
+      <h1>Învață matematică <br><span class="text-gradient">exercițiu cu exercițiu</span></h1>
+      <p class="hero-subtitle">Antrenament interactiv pentru Evaluarea Națională și Bacalaureat M1/M2: verificare instantanee, indicii progresive și explicații pentru fiecare exercițiu.</p>
       <div class="hero-actions">
         <a href="/#subjects" class="btn btn-primary btn-large">
-          <i class="fas fa-play"></i> Începe simularea
+          <i class="fas fa-play"></i> Începe antrenamentul
         </a>
-        <a href="/#subjects" class="btn btn-outline btn-large">
-          <i class="fas fa-book"></i> Subiect de Română
+        <a href="/#cum" class="btn btn-outline btn-large">
+          <i class="fas fa-book"></i> Cum funcționează
         </a>
       </div>
       <div class="hero-stats">
         <div class="stat-item">
-          <div class="stat-number">10+</div>
-          <div class="stat-label">Subiecte</div>
+          <div class="stat-number"><%= questionCount %></div>
+          <div class="stat-label">Exerciții</div>
         </div>
         <div class="stat-item">
-          <div class="stat-number">100+</div>
-          <div class="stat-label">Întrebări</div>
+          <div class="stat-number"><%= examCount %></div>
+          <div class="stat-label">Seturi</div>
         </div>
         <div class="stat-item">
-          <div class="stat-number">Gratuit</div>
-          <div class="stat-label">Fără cont</div>
+          <div class="stat-number">2</div>
+          <div class="stat-label">Moduri: învățare + simulare</div>
         </div>
       </div>
     </div>
     <div class="hero-visual">
       <div class="hero-card">
         <i class="fas fa-check-circle hero-icon"></i>
-        <h3>Verifică răspunsurile imediat</h3>
-        <p>Vezi pe loc dacă ai răspuns corect sau greșit.</p>
+        <h3>Verificare instantanee</h3>
+        <p>Află pe loc dacă ai răspuns corect și vezi răspunsul corect evidențiat.</p>
       </div>
       <div class="hero-card">
         <i class="fas fa-lightbulb hero-icon"></i>
-        <h3>Explicații pas cu pas</h3>
-        <p>Înțelegi cum se ajunge la răspunsul corect.</p>
+        <h3>Indicii progresive</h3>
+        <p>Cere indicii unul câte unul, doar cât ai nevoie, apoi explicația completă.</p>
       </div>
       <div class="hero-card">
-        <i class="fas fa-chart-line hero-icon"></i>
-        <h3>Urmărește progresul</h3>
-        <p>Vezi cum îți îmbunătăți rezultatele de la o simulare la alta.</p>
+        <i class="fas fa-redo hero-icon"></i>
+        <h3>Reia ce ai greșit</h3>
+        <p>La final poți relua doar exercițiile greșite, până le stăpânești.</p>
       </div>
     </div>
   </div>
@@ -53,52 +53,61 @@
 <section class="subjects" id="subjects">
   <div class="container">
     <div class="section-header">
-      <h2>Alege materia</h2>
-      <p>Selectează examenul pe care vrei să-l reprezinți.</p>
+      <h2>Alege un set de exerciții</h2>
+      <p>Subiecte oficiale, seturi de antrenament pe ani și antrenament pe capitole.</p>
     </div>
-    <div class="subjects-grid">
-      <% subjects.forEach(function(subject) { %>
-      <a href="/exam/<%= subject.examId %>" class="subject-card">
-        <div class="subject-icon">
-          <i class="fas <% if(subject.name.toLowerCase().includes('mat')) { %>fa-calculator<% } else if(subject.name.toLowerCase().includes('rom')) { %>fa-file-alt<% } else { %>fa-book<% } %>"></i>
-        </div>
-        <div class="subject-info">
-          <h3><%= subject.name %></h3>
-          <p><%= subject.title %><% if (subject.year) { %> (<%= subject.year %>)<% } %></p>
-        </div>
-        <div class="subject-arrow">
-          <i class="fas fa-arrow-right"></i>
-        </div>
-      </a>
-      <% }); %>
+    <% groups.forEach(function(group) { %>
+    <div class="subject-group">
+      <h3 class="group-title">
+        <i class="fas <%= group.type === 'evaluare-nationala' ? 'fa-school' : 'fa-university' %>"></i>
+        <%= group.name %>
+        <span class="group-type"><%= group.type === 'evaluare-nationala' ? 'clasa a VIII-a' : 'clasa a XII-a' %></span>
+      </h3>
+      <div class="subjects-grid">
+        <% group.exams.forEach(function(exam) { %>
+        <a href="/exam/<%= exam.id %>" class="subject-card">
+          <div class="subject-icon">
+            <i class="fas <%= exam.title.includes('oficial') ? 'fa-file-signature' : exam.title.includes('Algebră') || exam.title.includes('Matrice') || exam.title.includes('Combinatorică') ? 'fa-superscript' : exam.title.includes('Geometrie') ? 'fa-shapes' : exam.title.includes('Analiză') ? 'fa-chart-line' : 'fa-calculator' %>"></i>
+          </div>
+          <div class="subject-info">
+            <h3><%= exam.title %></h3>
+            <p><%= exam.questionCount %> exerciții<% if (exam.title.includes('oficial')) { %> · subiect real<% } %></p>
+          </div>
+          <div class="subject-arrow">
+            <i class="fas fa-arrow-right"></i>
+          </div>
+        </a>
+        <% }); %>
+      </div>
     </div>
+    <% }); %>
   </div>
 </section>
 
-<section class="features">
+<section class="features" id="cum">
   <div class="container">
     <div class="section-header">
       <h2>Cum funcționează</h2>
-      <p>Pregătește-te în trei pași simpli.</p>
+      <p>Două moduri de lucru, în funcție de ce vrei să exersezi.</p>
     </div>
     <div class="features-grid">
       <div class="feature-card">
         <div class="feature-number">1</div>
-        <div class="feature-icon"><i class="fas fa-book-open"></i></div>
-        <h3>Alege un subiect</h3>
-        <p>Selectează materia și anul examenului pe care vrei să-l reprezinți.</p>
+        <div class="feature-icon"><i class="fas fa-graduation-cap"></i></div>
+        <h3>Modul Învățare</h3>
+        <p>Rezolvi un exercițiu, apeși „Verifică” și primești feedback instant: răspuns corect evidențiat, explicație și posibilitatea de a reîncerca.</p>
       </div>
       <div class="feature-card">
         <div class="feature-number">2</div>
-        <div class="feature-icon"><i class="fas fa-question-circle"></i></div>
-        <h3>Rezolvă întrebările</h3>
-        <p>Răspunde la întrebările tip grilă, adevărat/fals și răspunsuri scurte.</p>
+        <div class="feature-icon"><i class="fas fa-lightbulb"></i></div>
+        <h3>Indicii pas cu pas</h3>
+        <p>Blocat? Cere indicii unul câte unul. Fiecare exercițiu are explicația completă a rezolvării.</p>
       </div>
       <div class="feature-card">
         <div class="feature-number">3</div>
-        <div class="feature-icon"><i class="fas fa-trophy"></i></div>
-        <h3>Vezi rezultatul</h3>
-        <p>Află imediat scorul și vezi explicațiile pentru fiecare exercițiu.</p>
+        <div class="feature-icon"><i class="fas fa-stopwatch"></i></div>
+        <h3>Modul Simulare</h3>
+        <p>Răspunzi la tot setul ca la examen, fără indicii, apoi primești scorul și review-ul cu explicații pentru fiecare exercițiu.</p>
       </div>
     </div>
   </div>

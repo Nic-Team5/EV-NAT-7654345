@@ -7,52 +7,51 @@
       <div class="exam-info">
         <div class="exam-badge"><%= exam.subject_name %></div>
         <h1><%= exam.title %></h1>
-        <p class="exam-desc"><i class="fas fa-clock"></i> Timp estimat: 15 minute &nbsp;|&nbsp; <i class="fas fa-question-circle"></i> <%= questions.length %> întrebări</p>
+        <p class="exam-desc"><i class="fas fa-question-circle"></i> <%= questions.length %> exerciții &nbsp;|&nbsp; <i class="fas fa-lightbulb"></i> indicii și explicații pentru fiecare</p>
       </div>
-      <a href="/" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Înapoi la subiecte</a>
+      <a href="/#subjects" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Toate seturile</a>
     </div>
   </div>
 </section>
 
 <section class="exam-container">
   <div class="container">
+    <div class="mode-switch">
+      <button type="button" class="mode-btn active" data-mode="learn"><i class="fas fa-graduation-cap"></i> Învățare</button>
+      <button type="button" class="mode-btn" data-mode="sim"><i class="fas fa-stopwatch"></i> Simulare</button>
+    </div>
+    <p class="mode-desc" id="modeDesc">Verifici fiecare răspuns pe loc, primești indicii și explicații și poți reîncerca exercițiile greșite.</p>
+
     <div class="exam-progress">
+      <div class="progress-top">
+        <div class="progress-text" id="progressText">Întrebarea 1 din <%= questions.length %></div>
+        <div class="score-chips" id="scoreChips">
+          <span class="chip chip-ok"><i class="fas fa-check"></i> <b id="okCount">0</b> corecte</span>
+          <span class="chip chip-bad"><i class="fas fa-times"></i> <b id="badCount">0</b> greșite</span>
+        </div>
+      </div>
       <div class="progress-bar">
         <div class="progress-fill" id="progressFill"></div>
       </div>
-      <div class="progress-text" id="progressText">0 / <%= questions.length %> răspunse</div>
+      <div class="dots" id="dots"></div>
     </div>
 
-    <form id="examForm" class="exam-form">
+    <form id="examForm" class="exam-form" data-exam="<%= examId %>" autocomplete="off">
       <% questions.forEach(function(q, index) { %>
-      <div class="question-card" data-qid="<%= q.id %>">
+      <div class="question-card<%= index === 0 ? '' : ' hidden' %>" data-qid="<%= q.id %>" data-index="<%= index %>">
         <div class="question-header">
-          <span class="question-number">Întrebarea <%= index + 1 %></span>
-          <span class="question-type-badge"><%= q.type === 'single' ? 'Un răspuns' : q.type === 'multiple' ? 'Mai multe răspunsuri' : q.type === 'boolean' ? 'Adevărat/Fals' : q.type === 'text' ? 'Răspuns scurt' : 'Numar' %></span>
+          <span class="question-number">Exercițiul <%= index + 1 %></span>
+          <span class="question-type-badge"><%= q.type === 'single' ? 'Un răspuns' : q.type === 'multiple' ? 'Mai multe răspunsuri' : q.type === 'boolean' ? 'Adevărat/Fals' : q.type === 'text' ? 'Răspuns scurt' : 'Răspuns numeric' %></span>
         </div>
         <div class="question-body">
           <h3 class="question-text"><%= q.question %></h3>
-          
-          <% if(q.type === 'single') { %>
-          <div class="options-list">
+
+          <% if(q.type === 'single' || q.type === 'multiple') { %>
+          <div class="options-list<%= q.type === 'multiple' ? ' options-multiple' : '' %>">
             <% var options = JSON.parse(q.options); %>
             <% options.forEach(function(opt, optIndex) { %>
-            <label class="option-item">
-              <input type="radio" name="answer_<%= q.id %>" value="<%= optIndex %>" class="option-radio">
-              <div class="option-content">
-                <span class="option-letter"><%= String.fromCharCode(65 + optIndex) %></span>
-                <span class="option-text"><%= opt %></span>
-              </div>
-              <div class="option-check"><i class="fas fa-check"></i></div>
-            </label>
-            <% }); %>
-          </div>
-          <% } else if(q.type === 'multiple') { %>
-          <div class="options-list options-multiple">
-            <% var options = JSON.parse(q.options); %>
-            <% options.forEach(function(opt, optIndex) { %>
-            <label class="option-item checkbox">
-              <input type="checkbox" name="answer_<%= q.id %>" value="<%= optIndex %>" class="option-checkbox">
+            <label class="option-item<%= q.type === 'multiple' ? ' checkbox' : '' %>">
+              <input type="<%= q.type === 'single' ? 'radio' : 'checkbox' %>" name="answer_<%= q.id %>" value="<%= optIndex %>">
               <div class="option-content">
                 <span class="option-letter"><%= String.fromCharCode(65 + optIndex) %></span>
                 <span class="option-text"><%= opt %></span>
@@ -64,7 +63,7 @@
           <% } else if(q.type === 'boolean') { %>
           <div class="options-list options-boolean">
             <label class="option-item">
-              <input type="radio" name="answer_<%= q.id %>" value="true" class="option-radio">
+              <input type="radio" name="answer_<%= q.id %>" value="true">
               <div class="option-content">
                 <span class="option-letter">A</span>
                 <span class="option-text">Adevărat</span>
@@ -72,7 +71,7 @@
               <div class="option-check"><i class="fas fa-check"></i></div>
             </label>
             <label class="option-item">
-              <input type="radio" name="answer_<%= q.id %>" value="false" class="option-radio">
+              <input type="radio" name="answer_<%= q.id %>" value="false">
               <div class="option-content">
                 <span class="option-letter">B</span>
                 <span class="option-text">Fals</span>
@@ -86,95 +85,58 @@
           </div>
           <% } else if(q.type === 'number') { %>
           <div class="number-answer">
-            <input type="number" name="answer_<%= q.id %>" class="number-input" placeholder="0">
+            <input type="number" step="any" name="answer_<%= q.id %>" class="number-input" placeholder="Scrie valoarea numerică...">
           </div>
           <% } %>
-          
+
           <% if(q.hints) { %>
           <div class="question-hint">
-            <button type="button" class="hint-btn" onclick="toggleHint(<%= q.id %>)">
-              <i class="fas fa-lightbulb"></i> Indicatie
+            <% var hints = JSON.parse(q.hints); %>
+            <button type="button" class="hint-btn" data-total="<%= hints.length %>">
+              <i class="fas fa-lightbulb"></i> Indiciu (<span class="hint-count">0</span>/<%= hints.length %>)
             </button>
-            <div id="hint-<%= q.id %>" class="hint-content hidden">
-              <% var hints = JSON.parse(q.hints); %>
+            <div class="hint-content">
               <% hints.forEach(function(hint) { %>
-              <p><i class="fas fa-lightbulb"></i> <%= hint %></p>
+              <p class="hint-step hidden"><i class="fas fa-lightbulb"></i> <%= hint %></p>
               <% }); %>
             </div>
           </div>
           <% } %>
+
+          <div class="feedback hidden">
+            <div class="feedback-status"></div>
+            <p class="feedback-answer hidden"></p>
+            <p class="feedback-explanation hidden"></p>
+          </div>
+
+          <div class="card-actions">
+            <button type="button" class="btn btn-primary check-btn"><i class="fas fa-check"></i> Verifică răspunsul</button>
+            <button type="button" class="btn btn-outline retry-btn hidden"><i class="fas fa-redo"></i> Reîncearcă</button>
+          </div>
         </div>
       </div>
       <% }); %>
     </form>
 
-    <div class="exam-actions">
-      <button type="button" id="submitExam" class="btn btn-primary btn-large">
-        <i class="fas fa-check-double"></i> Finalizează simularea
-      </button>
+    <div class="wizard-nav" id="wizardNav">
+      <button type="button" id="prevBtn" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Înapoi</button>
+      <button type="button" id="nextBtn" class="btn btn-outline">Înainte <i class="fas fa-arrow-right"></i></button>
+    </div>
+
+    <div id="learnSummary" class="result-summary hidden">
+      <div class="result-score" id="summaryScore"></div>
+      <div class="result-percent" id="summaryText"></div>
+      <div class="result-actions">
+        <button type="button" id="retryWrongBtn" class="btn btn-primary"><i class="fas fa-redo"></i> Reia exercițiile greșite</button>
+        <button type="button" id="restartBtn" class="btn btn-outline"><i class="fas fa-sync"></i> Reia tot setul</button>
+        <a href="/#subjects" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Alte seturi</a>
+      </div>
     </div>
   </div>
 </section>
 
 <%- include('partials/footer'); %>
 <script src="/js/main.js"></script>
-<script>
-  document.getElementById('submitExam').addEventListener('click', function() {
-    const answers = {};
-    let answered = 0;
-    
-    document.querySelectorAll('.question-card').forEach(card => {
-      const qid = card.getAttribute('data-qid');
-      const inputs = card.querySelectorAll('input');
-      let selected = [];
-      
-      inputs.forEach(input => {
-        if ((input.type === 'radio' || input.type === 'checkbox') && input.checked) {
-          selected.push(input.value);
-          answered++;
-        } else if (input.type === 'text' && input.value.trim()) {
-          selected.push(input.value.trim());
-          answered++;
-        } else if (input.type === 'number' && input.value !== '') {
-          selected.push(input.value);
-          answered++;
-        }
-      });
-      
-      answers[qid] = JSON.stringify(selected);
-    });
-    
-    document.getElementById('progressText').textContent = answered + ' / <%= questions.length %> răspunse';
-    
-    if (answered === 0) {
-      alert('Te rugăm să răspunzi la cel puțin o întrebare.');
-      return;
-    }
-    
-    if (!confirm('Esti sigur că vrei să finalizezi simularea?')) return;
-    
-    fetch('/api/exams/<%= examId %>/attempts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ answers: answers, userId: 1 })
-    })
-    .then(async res => {
-      const data = await res.json();
-      if (!res.ok || !data.attemptId) throw new Error(data.error || 'Răspuns invalid');
-      window.location.href = '/result/' + data.attemptId;
-    })
-    .catch(err => {
-      alert('Eroare la trimiterea simulării.');
-      console.error(err);
-    });
-  });
-  
-  function toggleHint(qid) {
-    const hint = document.getElementById('hint-' + qid);
-    if (hint) {
-      hint.classList.toggle('hidden');
-    }
-  }
-</script>
+<script src="/js/exam.js"></script>
 </body>
 </html>

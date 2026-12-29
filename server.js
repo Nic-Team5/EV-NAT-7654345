@@ -125,13 +125,23 @@ function correctText(q) {
 // ============ PAGINI ============
 
 app.get('/', wrap(async (req, res) => {
-  const subjects = await db.all(`
-    SELECT s.id AS subjectId, s.name, s.type, e.id AS examId, e.title, e.year
-    FROM subjects s JOIN exams e ON e.subject_id = s.id
-    ORDER BY s.name`);
+  const subjects = await db.all(`SELECT * FROM subjects ORDER BY id`);
+  const groups = [];
+  for (const s of subjects) {
+    const exams = await db.all(
+      `SELECT e.*, (SELECT COUNT(*) FROM questions q WHERE q.exam_id = e.id) AS questionCount
+       FROM exams e WHERE e.subject_id = ? ORDER BY e.id`,
+      [s.id]
+    );
+    groups.push({ ...s, exams });
+  }
+  const totals = await db.get(`
+    SELECT (SELECT COUNT(*) FROM exams) AS examCount, (SELECT COUNT(*) FROM questions) AS questionCount`);
   res.render('index', {
-    subjects,
-    title: 'Evaluare Națională - Pregătește-te gratis',
+    groups,
+    examCount: totals.examCount,
+    questionCount: totals.questionCount,
+    title: 'Matematică interactivă – antrenament EN și Bac',
     currentPage: 'home'
   });
 }));
@@ -349,6 +359,25 @@ app.get('/api/exams/:examId', wrap(async (req, res) => {
 
 app.get('/api/exams/:examId/questions', wrap(async (req, res) => {
   res.json(await db.all(`SELECT * FROM questions WHERE exam_id = ? ORDER BY id`, [req.params.examId]));
+}));
+
+// Verificare instantanee pentru modul Învățare: răspunsul corect nu este expus
+// în pagina HTML, ci doar după ce elevul trimite o încercare.
+app.post('/api/questions/:id/check', wrap(async (req, res) => {
+  const q = await db.get(`SELECT * FROM questions WHERE id = ?`, [req.params.id]);
+  if (!q) return res.status(404).json({ error: 'Întrebare negăsită' });
+
+  const raw = req.body.answer;
+  if (!parseAnswer(raw).length) {
+    return res.status(400).json({ error: 'Scrie sau alege un răspuns înainte de verificare' });
+  }
+
+  res.json({
+    correct: isCorrect(q, raw),
+    correctAnswer: correctText(q),
+    solution: JSON.parse(q.correct),
+    explanation: q.explanation || null
+  });
 }));
 
 app.post('/api/exams/:examId/attempts', wrap(async (req, res) => {
