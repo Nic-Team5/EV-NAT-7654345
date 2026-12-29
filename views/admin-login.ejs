@@ -1,0 +1,25 @@
+<%- include('partials/head'); %>
+<%- include('partials/navbar'); %>
+
+<section class="admin-login">
+  <div class="admin-card">
+    <h1><i class="fas fa-user-shield"></i> Autentificare admin</h1>
+    <% if (locals.error) { %>
+    <div class="alert alert-error"><%= error %></div>
+    <% } %>
+    <form method="POST" action="/admin/login" class="admin-form">
+      <label>Utilizator
+        <input type="text" name="username" required autocomplete="username">
+      </label>
+      <label>Parolă
+        <input type="password" name="password" required autocomplete="current-password">
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">Intră în panou</button>
+    </form>
+  </div>
+</section>
+
+<%- include('partials/footer'); %>
+<script src="/js/main.js"></script>
+</body>
+</html>

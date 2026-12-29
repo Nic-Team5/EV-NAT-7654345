@@ -98,7 +98,7 @@
             <div id="hint-<%= q.id %>" class="hint-content hidden">
               <% var hints = JSON.parse(q.hints); %>
               <% hints.forEach(function(hint) { %>
-              <p><i class="fas fa-bulb"></i> <%= hint %></p>
+              <p><i class="fas fa-lightbulb"></i> <%= hint %></p>
               <% }); %>
             </div>
           </div>
@@ -119,8 +119,6 @@
 <%- include('partials/footer'); %>
 <script src="/js/main.js"></script>
 <script>
-  const questionsData = <%= JSON.stringify(questions) %>;
-  
   document.getElementById('submitExam').addEventListener('click', function() {
     const answers = {};
     let answered = 0;
@@ -160,8 +158,9 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ answers: answers, userId: 1 })
     })
-    .then(res => res.json())
-    .then(data => {
+    .then(async res => {
+      const data = await res.json();
+      if (!res.ok || !data.attemptId) throw new Error(data.error || 'Răspuns invalid');
       window.location.href = '/result/' + data.attemptId;
     })
     .catch(err => {

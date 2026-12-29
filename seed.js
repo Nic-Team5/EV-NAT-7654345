@@ -1,149 +1,122 @@
 const db = require('./db');
-const { getDb } = require('./db');
 
-// Seed data for subjects, exams, and questions
-async function seed() {
-  const db = getDb();
-  
-  // Clear existing data
-  await db.run(`DELETE FROM attempts`);
-  await db.run(`DELETE FROM questions`);
-  await db.run(`DELETE FROM exams`);
-  await db.run(`DELETE FROM subjects`);
-  await db.run(`DELETE FROM users`);
+// Fiecare materie are un examen. Întrebările se leagă de examen prin cheia `exam`.
+const SUBJECTS = [
+  { key: 'ro-en', name: 'Limba română (EN)', type: 'evaluare-nationala', examTitle: 'Evaluare Națională 2024', year: 2024 },
+  { key: 'mat-en', name: 'Matematică (EN)', type: 'evaluare-nationala', examTitle: 'Evaluare Națională 2024', year: 2024 },
+  { key: 'ro-bac', name: 'Limba română (Bac)', type: 'bacalaureat', examTitle: 'Bacalaureat 2024', year: 2024 },
+  { key: 'm1', name: 'Matematică M1', type: 'bacalaureat', examTitle: 'Bacalaureat M1 2024', year: 2024 },
+  { key: 'm2', name: 'Matematică M2', type: 'bacalaureat', examTitle: 'Bacalaureat M2 2024', year: 2024 },
+  { key: 'istorie', name: 'Istorie', type: 'bacalaureat', examTitle: 'Bacalaureat Istorie 2024', year: 2024 },
+  { key: 'geografie', name: 'Geografie', type: 'bacalaureat', examTitle: 'Bacalaureat Geografie 2024', year: 2024 },
+  { key: 'biologie', name: 'Biologie', type: 'bacalaureat', examTitle: 'Bacalaureat Biologie 2024', year: 2024 },
+  { key: 'chimie', name: 'Chimie', type: 'bacalaureat', examTitle: 'Bacalaureat Chimie 2024', year: 2024 },
+  { key: 'fizica', name: 'Fizică', type: 'bacalaureat', examTitle: 'Bacalaureat Fizică 2024', year: 2024 }
+];
 
-  // Insert subjects
-  const subjects = [
-    { name: 'Romanian', type: 'evaluare-nationala' },
-    { name: 'Matematică', type: 'evaluare-nationala' },
-    { name: 'Română', type: 'bacalaureat' },
-    { name: 'Matematică M1', type: 'bacalaureat' },
-    { name: 'Matematică M2', type: 'bacalaureat' },
-    { name: 'Istorie', type: 'bacalaureat' },
-    { name: 'Geografie', type: 'bacalaureat' },
-    { name: 'Biologie', type: 'bacalaureat' },
-    { name: 'Chimie', type: 'bacalaureat' },
-    { name: 'Fizică', type: 'bacalaureat' }
-  ];
-
-  const subjectIds = {};
-  for (const subj of subjects) {
-    const result = await db.run(`INSERT INTO subjects (name, type) VALUES (?, ?)`, [subj.name, subj.type]);
-    subjectIds[subj.name] = result.lastID;
+// correct: pentru single/multiple, indici din `options`; pentru boolean, true/false;
+// pentru text, răspunsul exact (fără diferențiere de majuscule); pentru number, o valoare.
+const QUESTIONS = [
+  {
+    exam: 'ro-en', type: 'single',
+    question: 'Ce semn de punctuație se folosește la sfârșitul unei propoziții enunțiative?',
+    options: ['.', ',', ';', '!'], correct: [0],
+    hints: ['Este cel mai frecvent semn de punctuație de final de propoziție.'],
+    explanation: 'Punctul încheie propozițiile enunțiative.'
+  },
+  {
+    exam: 'ro-en', type: 'boolean',
+    question: 'România a devenit stat membru al Uniunii Europene în anul 2007.',
+    correct: true,
+    hints: ['Aderarea a avut loc la 1 ianuarie 2007.'],
+    explanation: 'România a aderat la Uniunea Europeană la 1 ianuarie 2007, împreună cu Bulgaria.'
+  },
+  {
+    exam: 'mat-en', type: 'single',
+    question: 'Care este valoarea expresiei 2 + 2 × 2?',
+    options: ['4', '6', '8', '0'], correct: [1],
+    hints: ['Înmulțirea se face înaintea adunării.'],
+    explanation: 'Întâi se calculează 2 × 2 = 4, apoi 2 + 4 = 6.'
+  },
+  {
+    exam: 'ro-bac', type: 'text',
+    question: 'Scrie pluralul substantivului „copil”.',
+    correct: 'copii',
+    hints: ['Forma de plural diferă de cea de singular.'],
+    explanation: 'Pluralul substantivului „copil” este „copii”.'
+  },
+  {
+    exam: 'm1', type: 'single',
+    question: 'Ce expresie este egală cu 3(x + 2) − 4?',
+    options: ['3x + 6 − 4', '3x + 2 − 4', '3x + 6', '3x + 4'], correct: [0],
+    hints: ['Înmulțește fiecare termen din paranteză cu 3.'],
+    explanation: '3(x + 2) − 4 = 3·x + 3·2 − 4 = 3x + 6 − 4.'
+  },
+  {
+    exam: 'istorie', type: 'single',
+    question: 'Cine a domnit în Moldova între 1457 și 1504 și a fost numit „cel Mare”?',
+    options: ['Petru Rareș', 'Ștefan cel Mare', 'Vlad Țepeș', 'Mircea cel Bătrân'], correct: [1],
+    hints: ['A câștigat bătălia de la Vaslui, în 1475.'],
+    explanation: 'Ștefan cel Mare a domnit în Moldova între 1457 și 1504 și a câștigat bătălia de la Vaslui în 1475.'
+  },
+  {
+    exam: 'biologie', type: 'single',
+    question: 'Care este funcția principală a stomacului?',
+    options: ['Digestia alimentelor', 'Absorbția nutrienților', 'Filtrarea sângelui', 'Transportul oxigenului'], correct: [0],
+    hints: ['Este un organ al aparatului digestiv.'],
+    explanation: 'Stomacul digeră alimentele cu ajutorul acidului clorhidric, al enzimelor și al mișcărilor mecanice. Absorbția principală are loc în intestinul subțire.'
+  },
+  {
+    exam: 'chimie', type: 'single',
+    question: 'Ce element chimic are simbolul „Au”?',
+    options: ['Aur', 'Argint', 'Arsen', 'Azot'], correct: [0],
+    hints: ['Numărul atomic al elementului este 79.'],
+    explanation: 'Simbolul Au provine de la latinescul „aurum”, iar aurul are numărul atomic 79.'
   }
+];
 
-  // Insert exams
-  const exams = [
-    { subjectId: subjectIds['Romanian'], title: 'Evaluare Națională 2024', year: 2024 },
-    { subjectId: subjectIds['Matematică'], title: 'Evaluare Națională 2024', year: 2024 },
-    { subjectId: subjectIds['Română'], title: 'Bacalaureat 2024', year: 2024 },
-    { subjectId: subjectIds['Matematică M1'], title: 'Bacalaureat M1 2024', year: 2024 },
-    { subjectId: subjectIds['Matematică M2'], title: 'Bacalaureat M2 2024', year: 2024 },
-    { subjectId: subjectIds['Istorie'], title: 'Bacalaureat Istorie 2024', year: 2024 },
-    { subjectId: subjectIds['Geografie'], title: 'Bacalaureat Geografie 2024', year: 2024 },
-    { subjectId: subjectIds['Biologie'], title: 'Bacalaureat Biologie 2024', year: 2024 },
-    { subjectId: subjectIds['Chimie'], title: 'Bacalaureat Chimie 2024', year: 2024 },
-    { subjectId: subjectIds['Fizică'], title: 'Bacalaureat Fizică 2024', year: 2024 }
-  ];
+async function seed() {
+  await db.init();
+
+  // Golește datele existente (în ordinea dependențelor).
+  for (const table of ['attempts', 'questions', 'exams', 'subjects', 'users']) {
+    await db.run(`DELETE FROM ${table}`);
+  }
 
   const examIds = {};
-  for (const exam of exams) {
-    const result = await db.run(`INSERT INTO exams (subject_id, title, year) VALUES (?, ?, ?)`, [exam.subjectId, exam.title, exam.year]);
-    examIds[exam.title] = result.lastID;
+  for (const s of SUBJECTS) {
+    const subject = await db.run('INSERT INTO subjects (name, type) VALUES (?, ?)', [s.name, s.type]);
+    const exam = await db.run(
+      'INSERT INTO exams (subject_id, title, year) VALUES (?, ?, ?)',
+      [subject.lastID, s.examTitle, s.year]
+    );
+    examIds[s.key] = exam.lastID;
   }
 
-  // Insert questions (sample data)
-  const questions = [
-    // Evaluare Națională - Romanian
-    {
-      examId: examIds['Evaluare Națională 2024'],
-      type: 'single',
-      question: 'Ce este cea mai comună expresie de punctuare în limba română?',
-      options: JSON.stringify(['.', ',', ';', '!']),
-      correct: JSON.stringify([0]),
-      hints: JSON.stringify(['Punctuatie simplă', 'Folosește pentru propoziții']),
-      explanation: 'Punctul este cea mai comună expresie de punctuare în limba română, folosită pentru a separa propoziții.'
-    },
-    {
-      examId: examIds['Evaluare Națională 2024'],
-      type: 'boolean',
-      question: 'România este un stat în Uniunea Europeană.',
-      options: JSON.stringify(['', '']),
-      correct: JSON.stringify(true),
-      hints: JSON.stringify(['Verifică în 2023']),
-      explanation: 'România a devenit membru al Uniunii Europene în anul 2007 și este în cursul de membreship.'
-    },
-    // Evaluare Națională - Matematică
-    {
-      examId: examIds['Evaluare Națională 2024'],
-      type: 'single',
-      question: 'Ce reprezintă următoarele: 2 + 2 × 2 = ?',
-      options: JSON.stringify(['4', '6', '8', '0']),
-      correct: JSON.stringify([1]),
-      hints: JSON.stringify(['Ordre de operare: multiplică înainte de adunare']),
-      explanation: 'În matematică, multiplicarea este realizată înainte de adunare, deci 2 × 2 = 4, apoi 2 + 4 = 6.'
-    },
-    // Bacalaureat - Română
-    {
-      examId: examIds['Bacalaureat 2024'],
-      type: 'text',
-      question: 'Spune ce înseamnă „fără de „și” în contextul unei propoziții românești.',
-      options: JSON.stringify(['']),
-      correct: JSON.stringify('Fără „și” înseamnă că propoziția este o listă de elemente, fiecare separat de virgulă sau punct, fără a folosi „și”'),
-      hints: JSON.stringify(['Caută în dicționarul limbii românești']),
-      explanation: '„Fără de „și”” este o expresie care indică o listă de elemente, fiecare separat de virgulă sau punct, fără a folosi „și” ca conectiv în propoziție.'
-    },
-    // Bacalaureat - Matematică M1
-    {
-      examId: examIds['Bacalaureat M1 2024'],
-      type: 'single',
-      question: 'Ce expresie este egală cu 3(x + 2) - 4?',
-      options: JSON.stringify(['3x + 6 - 4', '3x + 2 - 4', '3x + 6', '3x + 4']),
-      correct: JSON.stringify([0]),
-      hints: JSON.stringify(['Distribuie factorul 3 în toate termenele parantele']),
-      explanation: 'Distribuirea factorului 3 în parante: 3 × x + 3 × 2 - 4 = 3x + 6 - 4.'
-    },
-    // Bacalaureat - Istorie
-    {
-      examId: examIds['Bacalaureat Istorie 2024'],
-      type: 'single',
-      question: 'Care este considerat primul monarh al României care a consolidat unitatea statului?',
-      options: JSON.stringify(['Petru I', 'Stefan cel Mare', 'Vlad Țepeș', 'Ion I Cozma']),
-      correct: JSON.stringify([1]),
-      hints: JSON.stringify(['Rege al Basarabilor, a reunit Moldova și Țara Românească']),
-      explanation: 'Stefan cel Mare (Stefan I) a consolidat unitatea statului în anul 1590, fiind considerat primul monarh al României unitate.'
-    },
-    // Bacalaureat - Biologie
-    {
-      examId: examIds['Bacalaureat Biologie 2024'],
-      type: 'single',
-      question: 'Care este funcția principală a stomacului?',
-      options: JSON.stringify(['Digestie', 'Absorție de nutrienti', 'Filtrare sangivă', 'Transport aerian']),
-      correct: JSON.stringify([0]),
-      hints: JSON.stringify(['Sărbători: digestie alimentară']),
-      explanation: 'Stomacul este un organ din sistemul digestiv care are funcția principală de digestie a alimintelor prin acizitate și mișcări mecanice.'
-    },
-    // Bacalaureat - Chimie
-    {
-      examId: examIds['Bacalaureat Chimie 2024'],
-      type: 'single',
-      question: 'Ce element are simbolul chimic „Au”?',
-      options: JSON.stringify(['Aur', 'Uran', 'Arsen', 'Azen']),
-      correct: JSON.stringify([0]),
-      hints: JSON.stringify(['Elementul 79 în tabelul perioană')),
-      explanation: 'Simbolul chimic „Au” provine din latină „aurum” și corespunde elementului Aur, cu numărul atom 79.'
-    }
-  ];
-
-  for (const q of questions) {
+  for (const q of QUESTIONS) {
+    const examId = examIds[q.exam];
+    if (!examId) throw new Error(`Examen necunoscut pentru întrebarea: ${q.question}`);
     await db.run(
-      `INSERT INTO questions (exam_id, type, question, options, correct, hints, explanation) 
+      `INSERT INTO questions (exam_id, type, question, options, correct, hints, explanation)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [q.examId, q.type, q.question, q.options, q.correct, q.hints, q.explanation]
+      [
+        examId,
+        q.type,
+        q.question,
+        JSON.stringify(q.options || []),
+        JSON.stringify(q.correct),
+        q.hints && q.hints.length ? JSON.stringify(q.hints) : null,
+        q.explanation
+      ]
     );
   }
 
-  console.log('Seeding completed successfully!');
+  console.log(`Seed gata: ${SUBJECTS.length} materii, ${QUESTIONS.length} întrebări.`);
 }
 
-seed().catch(console.error);
+seed()
+  .then(() => process.exit(0))
+  .catch((err) => {
+    console.error('Seed eșuat:', err);
+    process.exit(1);
+  });

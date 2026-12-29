@@ -8,10 +8,10 @@
       <h1>Pregătește-te pentru <br><span class="text-gradient">Evaluarea Națională</span></h1>
       <p class="hero-subtitle">Subiecte reale, bareme oficiale și explicații pas cu pas. Fără costuri, fără reclame.</p>
       <div class="hero-actions">
-        <a href="/exam/1" class="btn btn-primary btn-large">
+        <a href="/#subjects" class="btn btn-primary btn-large">
           <i class="fas fa-play"></i> Începe simularea
         </a>
-        <a href="/exam/2" class="btn btn-outline btn-large">
+        <a href="/#subjects" class="btn btn-outline btn-large">
           <i class="fas fa-book"></i> Subiect de Română
         </a>
       </div>
@@ -50,7 +50,7 @@
   </div>
 </section>
 
-<section class="subjects">
+<section class="subjects" id="subjects">
   <div class="container">
     <div class="section-header">
       <h2>Alege materia</h2>
@@ -58,13 +58,13 @@
     </div>
     <div class="subjects-grid">
       <% subjects.forEach(function(subject) { %>
-      <a href="/exam/<%= subject.id %>" class="subject-card">
+      <a href="/exam/<%= subject.examId %>" class="subject-card">
         <div class="subject-icon">
           <i class="fas <% if(subject.name.toLowerCase().includes('mat')) { %>fa-calculator<% } else if(subject.name.toLowerCase().includes('rom')) { %>fa-file-alt<% } else { %>fa-book<% } %>"></i>
         </div>
         <div class="subject-info">
           <h3><%= subject.name %></h3>
-          <p>Evaluare Națională / Bacalaureat</p>
+          <p><%= subject.title %><% if (subject.year) { %> (<%= subject.year %>)<% } %></p>
         </div>
         <div class="subject-arrow">
           <i class="fas fa-arrow-right"></i>

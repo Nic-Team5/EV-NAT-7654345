@@ -1,0 +1,72 @@
+<%- include('partials/head'); %>
+<%- include('partials/navbar'); %>
+
+<section class="exam-hero">
+  <div class="container admin-header">
+    <div class="exam-info">
+      <h1><i class="fas fa-chart-line"></i> Panou admin</h1>
+    </div>
+    <form method="POST" action="/admin/logout">
+      <button type="submit" class="btn btn-outline"><i class="fas fa-sign-out-alt"></i> Ieși</button>
+    </form>
+  </div>
+</section>
+
+<section class="exam-container">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-number"><%= totalUsers %></div><div class="stat-label">Utilizatori</div></div>
+      <div class="stat-card"><div class="stat-number"><%= totalExams %></div><div class="stat-label">Examene</div></div>
+      <div class="stat-card"><div class="stat-number"><%= totalAttempts %></div><div class="stat-label">Încercări</div></div>
+      <div class="stat-card"><div class="stat-number"><%= avgScore %></div><div class="stat-label">Scor mediu</div></div>
+      <div class="stat-card"><div class="stat-number"><%= maxScore %></div><div class="stat-label">Scor maxim</div></div>
+    </div>
+
+    <h2 class="admin-subtitle">Materii cele mai folosite</h2>
+    <% if (subjectStats.length === 0) { %>
+    <p class="muted">Încă nu există încercări.</p>
+    <% } else { %>
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>Materie</th><th>Încercări</th><th>Scor mediu</th></tr></thead>
+        <tbody>
+          <% subjectStats.forEach(function(s) { %>
+          <tr>
+            <td><%= s.subject_name %></td>
+            <td><%= s.attempts_count %></td>
+            <td><%= Math.round((s.avg_score || 0) * 10) / 10 %></td>
+          </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+
+    <h2 class="admin-subtitle">Ultimele 20 de încercări</h2>
+    <% if (recentAttempts.length === 0) { %>
+    <p class="muted">Nicio încercare înregistrată.</p>
+    <% } else { %>
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>#</th><th>Examen</th><th>Utilizator</th><th>Scor</th><th>Data</th></tr></thead>
+        <tbody>
+          <% recentAttempts.forEach(function(a) { %>
+          <tr>
+            <td><a href="/result/<%= a.id %>">#<%= a.id %></a></td>
+            <td><%= a.exam_title %></td>
+            <td><%= a.username || 'anonim' %></td>
+            <td><%= a.score %> / <%= a.total %></td>
+            <td><%= a.created_at %></td>
+          </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+  </div>
+</section>
+
+<%- include('partials/footer'); %>
+<script src="/js/main.js"></script>
+</body>
+</html>
