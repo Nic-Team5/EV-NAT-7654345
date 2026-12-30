@@ -51,19 +51,42 @@
     </div>
     <% } %>
 
+    <h2 class="admin-subtitle">Performanță pe orașe</h2>
+    <p class="muted">Orașul este cel indicat de elev la trimiterea simulării; procentul = răspunsuri corecte din totalul întrebărilor.</p>
+    <% if (cityStats.length === 0) { %>
+    <p class="muted">Încă nu există încercări.</p>
+    <% } else { %>
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>Oraș</th><th>Încercări</th><th>Procent mediu</th><th>Cel mai bun rezultat</th></tr></thead>
+        <tbody>
+          <% cityStats.forEach(function(c) { %>
+          <tr>
+            <td><%= c.city %></td>
+            <td><%= c.attempts_count %></td>
+            <td><%= Math.round(c.avg_percent * 10) / 10 %>%</td>
+            <td><%= c.max_percent %>%</td>
+          </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+
     <h2 class="admin-subtitle">Ultimele 20 de încercări</h2>
     <% if (recentAttempts.length === 0) { %>
     <p class="muted">Nicio încercare înregistrată.</p>
     <% } else { %>
     <div class="table-wrap">
       <table class="admin-table">
-        <thead><tr><th>#</th><th>Examen</th><th>Utilizator</th><th>Scor</th><th>Data</th></tr></thead>
+        <thead><tr><th>#</th><th>Examen</th><th>Utilizator</th><th>Oraș</th><th>Scor</th><th>Data</th></tr></thead>
         <tbody>
           <% recentAttempts.forEach(function(a) { %>
           <tr>
             <td><a href="/result/<%= a.id %>">#<%= a.id %></a></td>
             <td><%= a.exam_title %></td>
             <td><%= a.username || 'anonim' %></td>
+            <td><%= a.city || '—' %></td>
             <td><%= a.score %> / <%= a.total %></td>
             <td><%= a.created_at %></td>
           </tr>

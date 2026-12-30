@@ -1,4 +1,5 @@
 const path = require('path');
+const fs = require('fs');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const express = require('express');
@@ -26,6 +27,16 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Verificarea Google Search Console prin fișier HTML: fișierul poate fi pus
+// fie în public/ (servit direct de express.static), fie în rădăcina proiectului.
+app.get(/^\/google[a-zA-Z0-9_-]+\.html$/, (req, res, next) => {
+  const name = path.basename(req.path);
+  for (const candidate of [path.join(__dirname, name), path.join(__dirname, 'public', name)]) {
+    if (fs.existsSync(candidate)) return res.type('html').sendFile(candidate);
+  }
+  next();
+});
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -145,7 +156,30 @@ async function attachAttemptContext(attempts) {
   return attempts;
 }
 
-// Statistici agregate din încercări: totaluri + defalcarea pe materii.
+// Cheie de grupare pentru orașe: ignoră majusculele, diacriticele și diferențele
+// de separare („Cluj-Napoca” = „cluj napoca” = „Cluj Napoca”).
+function normalizeCityKey(city) {
+  return String(city || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[-\u2013\u2014]/g, ' ')
+    .replace(/\s+/g, ' ');
+}
+
+// Curăță orașul trimis de elev: text simplu, fără caractere de control, maximum 60 de caractere.
+function sanitizeCity(value) {
+  if (typeof value !== 'string') return null;
+  const city = value
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60);
+  return city || null;
+}
+
+// Statistici agregate din încercări: totaluri, defalcarea pe materii și pe orașe.
 async function computeAttemptStats() {
   const [attempts, exams, subjects] = await Promise.all([
     db.getAttemptsForStats(),
@@ -160,11 +194,31 @@ async function computeAttemptStats() {
   let totalPossible = 0;
   let maxScore = 0;
   const bySubject = new Map();
+  const byCity = new Map();
 
   for (const a of attempts) {
     totalCorrect += a.score;
     totalPossible += a.total;
     if (a.score > maxScore) maxScore = a.score;
+
+    const percent = a.total ? (a.score / a.total) * 100 : 0;
+
+    const cityKey = normalizeCityKey(a.city);
+    let cityAgg = byCity.get(cityKey);
+    if (!cityAgg) {
+      cityAgg = {
+        city: (a.city || '').trim() || 'Nespecificat',
+        attempts_count: 0,
+        sum_score: 0,
+        sum_percent: 0,
+        max_percent: 0
+      };
+      byCity.set(cityKey, cityAgg);
+    }
+    cityAgg.attempts_count += 1;
+    cityAgg.sum_score += a.score;
+    cityAgg.sum_percent += percent;
+    if (percent > cityAgg.max_percent) cityAgg.max_percent = percent;
 
     const subjectId = subjectOfExam.get(a.exam_id);
     if (!subjectId) continue;
@@ -187,6 +241,22 @@ async function computeAttemptStats() {
     }))
     .sort((a, b) => b.attempts_count - a.attempts_count);
 
+  const cityStats = Array.from(byCity.values())
+    .map((c) => ({
+      city: c.city,
+      attempts_count: c.attempts_count,
+      avg_score: c.attempts_count ? c.sum_score / c.attempts_count : 0,
+      avg_percent: c.attempts_count ? c.sum_percent / c.attempts_count : 0,
+      max_percent: Math.round(c.max_percent)
+    }))
+    .sort((a, b) => {
+      // „Nespecificat” mereu la final; restul după numărul de încercări, apoi după procentul mediu.
+      const ua = a.city === 'Nespecificat' ? 1 : 0;
+      const ub = b.city === 'Nespecificat' ? 1 : 0;
+      if (ua !== ub) return ua - ub;
+      return b.attempts_count - a.attempts_count || b.avg_percent - a.avg_percent;
+    });
+
   const totalAttempts = attempts.length;
   const avgScore = totalAttempts ? totalCorrect / totalAttempts : 0;
   // Rata de succes = procentul de răspunsuri corecte din toate răspunsurile date.
@@ -200,7 +270,8 @@ async function computeAttemptStats() {
     totalPossible,
     successRate,
     failRate: totalPossible ? 100 - successRate : 0,
-    subjectStats
+    subjectStats,
+    cityStats
   };
 }
 
@@ -352,7 +423,8 @@ app.get('/admin', isAdminAuthenticated, wrap(async (req, res) => {
     totalCorrect: stats.totalCorrect,
     totalPossible: stats.totalPossible,
     recentAttempts,
-    subjectStats: stats.subjectStats.slice(0, 10)
+    subjectStats: stats.subjectStats.slice(0, 10),
+    cityStats: stats.cityStats
   });
 }));
 
@@ -379,6 +451,11 @@ app.get('/api/admin/attempts', isAdminAuthenticated, wrap(async (req, res) => {
 app.get('/api/admin/subjects', isAdminAuthenticated, wrap(async (req, res) => {
   const stats = await computeAttemptStats();
   res.json(stats.subjectStats);
+}));
+
+app.get('/api/admin/cities', isAdminAuthenticated, wrap(async (req, res) => {
+  const stats = await computeAttemptStats();
+  res.json(stats.cityStats);
 }));
 
 // ============ API PUBLIC ============
@@ -438,7 +515,7 @@ app.post('/api/questions/:id/check', wrap(async (req, res) => {
 
 app.post('/api/exams/:examId/attempts', wrap(async (req, res) => {
   const examId = req.params.examId;
-  const { answers, userId } = req.body;
+  const { answers, userId, city } = req.body;
   if (!answers || typeof answers !== 'object') {
     return res.status(400).json({ error: 'Raspunsurile sunt necesare' });
   }
@@ -467,7 +544,8 @@ app.post('/api/exams/:examId/attempts', wrap(async (req, res) => {
     exam_id: examId,
     answers: JSON.stringify(answers),
     score,
-    total
+    total,
+    city: sanitizeCity(city)
   });
 
   res.json({

@@ -254,3 +254,11 @@ h1, h2, h3, h4 { font-family: 'Poppins', 'Inter', sans-serif; line-height: 1.25;
   .mode-btn { padding: 8px 14px; font-size: 0.9rem; }
   .dot { width: 26px; height: 26px; }
 }
+
+/* ===== Orașul elevului (statistici pe orașe) ===== */
+.city-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 18px; }
+.city-row label { font-weight: 600; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 6px; }
+.city-row label i { color: var(--primary); }
+.city-input { padding: 9px 12px; border: 2px solid var(--border); border-radius: 10px; font: inherit; min-width: 220px; background: #fff; }
+.city-input:focus { outline: none; border-color: var(--primary); }
+.city-note { color: var(--muted); font-size: 0.82rem; }

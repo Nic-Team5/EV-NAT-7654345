@@ -209,13 +209,14 @@ async function createUser({ username, password_hash }) {
 
 // ============ ÎNCERCĂRI ============
 
-async function createAttempt({ user_id = null, exam_id, answers, score, total }) {
+async function createAttempt({ user_id = null, exam_id, answers, score, total, city = null }) {
   const ref = await col('attempts').add({
     user_id: user_id || null,
     exam_id,
     answers: typeof answers === 'string' ? answers : JSON.stringify(answers || {}),
     score,
     total,
+    city: city || null,
     created_at: nowString()
   });
   return { id: ref.id };
@@ -248,14 +249,15 @@ async function getRecentAttempts(limit = 20) {
 
 // Doar câmpurile necesare pentru statistici (fără răspunsurile elevilor).
 async function getAttemptsForStats() {
-  const snap = await col('attempts').select('exam_id', 'score', 'total').get();
+  const snap = await col('attempts').select('exam_id', 'score', 'total', 'city').get();
   return snap.docs.map((d) => {
     const data = d.data();
     return {
       id: d.id,
       exam_id: data.exam_id ?? null,
       score: Number(data.score) || 0,
-      total: Number(data.total) || 0
+      total: Number(data.total) || 0,
+      city: data.city ?? null
     };
   });
 }
