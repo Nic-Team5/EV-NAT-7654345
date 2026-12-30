@@ -11,6 +11,8 @@ const db = require('./db');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+// Render rulează în spatele unui proxy HTTPS: necesar pentru req.protocol = https.
+app.set('trust proxy', 1);
 
 // Credențiale admin: setate în .env (ADMIN_USER / ADMIN_PASS). Valorile implicite sunt doar pentru dezvoltare.
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
@@ -41,9 +43,24 @@ app.get(/^\/google[a-zA-Z0-9_-]+\.html$/, (req, res, next) => {
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-// Variabilă implicită pentru navbar (evită ReferenceError în șabloane).
+// Variabile implicite pentru șabloane și SEO.
 app.use((req, res, next) => {
   res.locals.currentPage = '';
+  const configuredUrl = (process.env.SITE_URL || '').trim().replace(/\/+$/, '');
+  res.locals.siteUrl = configuredUrl || `${req.protocol}://${req.get('host')}`;
+  res.locals.metaDescription =
+    'MateInteractiv – exerciții interactive de matematică pentru Evaluarea Națională și Bacalaureat M1/M2: ' +
+    'verificare instantanee, indicii progresive, explicații pas cu pas și simulări cu scor.';
+  res.locals.metaRobots = 'index, follow';
+  res.locals.canonicalUrl = res.locals.siteUrl + req.path;
+  res.locals.siteStructuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'MateInteractiv',
+    url: res.locals.siteUrl + '/',
+    inLanguage: 'ro',
+    description: res.locals.metaDescription
+  };
   next();
 });
 
@@ -294,7 +311,10 @@ app.get('/', wrap(async (req, res) => {
     examCount,
     questionCount,
     title: 'Matematică interactivă – antrenament EN și Bac',
-    currentPage: 'home'
+    currentPage: 'home',
+    metaDescription:
+      'MateInteractiv – exerciții interactive de matematică pentru Evaluarea Națională și Bacalaureat M1/M2: ' +
+      'verificare instantanee, indicii progresive, explicații pas cu pas și simulări cu scor.'
   });
 }));
 
@@ -310,7 +330,10 @@ app.get('/exam/:examId', wrap(async (req, res) => {
     examId: exam.id,
     questions,
     title: `${exam.title} - ${subjectName}`,
-    currentPage: 'exam'
+    currentPage: 'exam',
+    metaDescription:
+      `${exam.title} – ${subjectName}: ${questions.length} exerciții interactive de matematică ` +
+      'cu verificare instantanee, indicii progresive și explicații pas cu pas.'
   });
 }));
 
@@ -337,7 +360,8 @@ app.get('/result/:attemptId', wrap(async (req, res) => {
     attempt,
     review,
     percentage: attempt.total ? Math.round((attempt.score / attempt.total) * 100) : 0,
-    title: 'Rezultatul tău'
+    title: 'Rezultatul tău',
+    metaRobots: 'noindex, nofollow'
   });
 }));
 
@@ -381,7 +405,7 @@ app.post('/api/auth/login', wrap(async (req, res) => {
 // ============ ADMIN ============
 
 app.get('/admin/login', (req, res) => {
-  res.render('admin-login', { title: 'Autentificare Admin', error: null });
+  res.render('admin-login', { title: 'Autentificare Admin', error: null, metaRobots: 'noindex, nofollow' });
 });
 
 app.post('/admin/login', (req, res) => {
@@ -392,7 +416,11 @@ app.post('/admin/login', (req, res) => {
     res.cookie('admin_token', token, { httpOnly: true, sameSite: 'strict', maxAge: 24 * 60 * 60 * 1000 });
     return res.redirect('/admin');
   }
-  res.status(401).render('admin-login', { title: 'Autentificare Admin', error: 'Utilizator sau parolă incorectă' });
+  res.status(401).render('admin-login', {
+    title: 'Autentificare Admin',
+    error: 'Utilizator sau parolă incorectă',
+    metaRobots: 'noindex, nofollow'
+  });
 });
 
 app.post('/admin/logout', (req, res) => {
@@ -413,6 +441,7 @@ app.get('/admin', isAdminAuthenticated, wrap(async (req, res) => {
 
   res.render('admin-dashboard', {
     title: 'Panou Admin',
+    metaRobots: 'noindex, nofollow',
     totalUsers,
     totalExams,
     totalAttempts: stats.totalAttempts,
@@ -456,6 +485,58 @@ app.get('/api/admin/subjects', isAdminAuthenticated, wrap(async (req, res) => {
 app.get('/api/admin/cities', isAdminAuthenticated, wrap(async (req, res) => {
   const stats = await computeAttemptStats();
   res.json(stats.cityStats);
+}));
+
+// ============ SEO: robots.txt + sitemap.xml ============
+
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain').send(
+    'User-agent: *\n' +
+    'Allow: /\n' +
+    'Disallow: /admin\n' +
+    'Disallow: /api/\n' +
+    'Disallow: /result/\n' +
+    '\n' +
+    `Sitemap: ${res.locals.siteUrl}/sitemap.xml\n`
+  );
+});
+
+function escapeXml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+app.get('/sitemap.xml', wrap(async (req, res) => {
+  const exams = await db.getExams();
+  const base = res.locals.siteUrl;
+  const urls = [
+    { loc: `${base}/`, changefreq: 'weekly', priority: '1.0' }
+  ];
+  for (const exam of exams) {
+    urls.push({
+      loc: `${base}/exam/${encodeURIComponent(exam.id)}`,
+      changefreq: 'monthly',
+      priority: '0.8'
+    });
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const xml =
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls.map((u) =>
+      '  <url>\n' +
+      `    <loc>${escapeXml(u.loc)}</loc>\n` +
+      `    <lastmod>${today}</lastmod>\n` +
+      `    <changefreq>${u.changefreq}</changefreq>\n` +
+      `    <priority>${u.priority}</priority>\n` +
+      '  </url>'
+    ).join('\n') +
+    '\n</urlset>\n';
+  res.type('application/xml').send(xml);
 }));
 
 // ============ API PUBLIC ============
