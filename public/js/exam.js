@@ -43,6 +43,15 @@
     return a;
   }
 
+  // ---- Firebase Analytics (opțional, nu poate bloca fluxul examenului) ----
+  function trackEvent(name, params) {
+    try {
+      if (typeof window.logEvent === 'function') window.logEvent(name, params);
+    } catch (err) {
+      console.warn('Firebase Analytics:', err);
+    }
+  }
+
   function getAnswer(card) {
     const vals = [];
     card.querySelectorAll('input').forEach((inp) => {
@@ -251,7 +260,7 @@
     const ok = order.filter((i) => state[i].checked && state[i].correct).length;
     const wrong = order.filter((i) => state[i].everWrong).length;
     const pct = order.length ? Math.round((ok / order.length) * 100) : 0;
-    window.logEvent && window.logEvent('exam_completed', {
+    trackEvent('exam_completed', {
       examId,
       score: ok,
       total: order.length,
@@ -313,7 +322,7 @@
       });
       const data = await res.json();
       if (!res.ok || !data.attemptId) throw new Error(data.error || 'Răspuns invalid');
-      window.logEvent && window.logEvent('exam_completed', {
+      trackEvent('exam_completed', {
         examId,
         score: data.score,
         total: data.total,
@@ -389,5 +398,5 @@
   });
 
   goTo(0);
-  window.logEvent && window.logEvent('exam_started', { examId });
+  trackEvent('exam_started', { examId });
 })();
