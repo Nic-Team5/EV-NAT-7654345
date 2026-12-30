@@ -9,5 +9,23 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="/css/style.css">
+  <!-- Firebase Integration -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAnalytics, logEvent } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics.js";
+    const firebaseConfig = {
+      apiKey: "AIzaSyD3ZI8cAxBQxLfmrYpTQTnt4pEQb_96zNk",
+      authDomain: "mateinteractiv-2f42b.firebaseapp.com",
+      projectId: "mateinteractiv-2f42b",
+      storageBucket: "mateinteractiv-2f42b.firebasestorage.app",
+      messagingSenderId: "743814243144",
+      appId: "1:743814243144:web:b9e929e94ff6ded9b0897d",
+      measurementId: "G-CSHRJWCLEE"
+    };
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    window.analytics = analytics;
+    window.logEvent = logEvent;
+  </script>
 </head>
 <body>

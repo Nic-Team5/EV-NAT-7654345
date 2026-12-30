@@ -29,9 +29,19 @@
   };
 
   let mode = 'learn';
-  let order = cards.map((_, i) => i);
+  let order = shuffle(cards.map((_, i) => i));
   let pos = 0;
   const state = cards.map(() => ({ checked: false, correct: false, everWrong: false, hintsShown: 0 }));
+
+  // ---- Fisher-Yates shuffle ----
+  function shuffle(array) {
+    const a = array.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
 
   function getAnswer(card) {
     const vals = [];
@@ -241,6 +251,12 @@
     const ok = order.filter((i) => state[i].checked && state[i].correct).length;
     const wrong = order.filter((i) => state[i].everWrong).length;
     const pct = order.length ? Math.round((ok / order.length) * 100) : 0;
+    window.logEvent && window.logEvent('exam_completed', {
+      examId,
+      score: ok,
+      total: order.length,
+      percent: pct
+    });
     summaryScore.textContent = ok + ' / ' + order.length;
     summaryText.textContent = pct + '% corecte' + (wrong ? ' · ' + wrong + ' exerciții de reluat' : ' · felicitări, totul corect!');
     retryWrongBtn.classList.toggle('hidden', wrong === 0);
@@ -261,7 +277,7 @@
     const hasProgress = state.some((s) => s.checked) || cards.some((c) => getAnswer(c).length);
     if (hasProgress && !confirm('Schimbarea modului resetează progresul curent. Continui?')) return;
     mode = m;
-    order = cards.map((_, i) => i);
+    order = shuffle(cards.map((_, i) => i));
     cards.forEach((c, i) => {
       state[i].everWrong = false;
       resetCard(c, i);
@@ -297,6 +313,12 @@
       });
       const data = await res.json();
       if (!res.ok || !data.attemptId) throw new Error(data.error || 'Răspuns invalid');
+      window.logEvent && window.logEvent('exam_completed', {
+        examId,
+        score: data.score,
+        total: data.total,
+        attemptId: data.attemptId
+      });
       window.location.href = '/result/' + data.attemptId;
     } catch (err) {
       alert('Eroare la trimiterea simulării: ' + (err.message || 'încearcă din nou.'));
@@ -347,7 +369,7 @@
   modeBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
   retryWrongBtn.addEventListener('click', () => {
-    order = cards.map((_, i) => i).filter((i) => state[i].everWrong);
+    order = shuffle(cards.map((_, i) => i).filter((i) => state[i].everWrong));
     order.forEach((i) => {
       state[i].everWrong = false;
       resetCard(cards[i], i);
@@ -357,7 +379,7 @@
   });
 
   restartBtn.addEventListener('click', () => {
-    order = cards.map((_, i) => i);
+    order = shuffle(cards.map((_, i) => i));
     cards.forEach((c, i) => {
       state[i].everWrong = false;
       resetCard(c, i);
@@ -367,4 +389,5 @@
   });
 
   goTo(0);
+  window.logEvent && window.logEvent('exam_started', { examId });
 })();

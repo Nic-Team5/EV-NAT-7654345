@@ -20,6 +20,15 @@
       <div class="stat-card"><div class="stat-number"><%= totalAttempts %></div><div class="stat-label">Încercări</div></div>
       <div class="stat-card"><div class="stat-number"><%= avgScore %></div><div class="stat-label">Scor mediu</div></div>
       <div class="stat-card"><div class="stat-number"><%= maxScore %></div><div class="stat-label">Scor maxim</div></div>
+      <div class="stat-card success"><div class="stat-number"><%= successRate %>%</div><div class="stat-label">Rată de succes</div></div>
+      <div class="stat-card danger"><div class="stat-number"><%= failRate %>%</div><div class="stat-label">Rată de eșec</div></div>
+    </div>
+
+    <div class="stats-detail" style="margin-top: 1.5rem;">
+      <div class="stat-detail-card">
+        <span class="stat-detail-label">Total răspunsuri corecte</span>
+        <span class="stat-detail-value"><%= totalCorrect %> / <%= totalPossible %></span>
+      </div>
     </div>
 
     <h2 class="admin-subtitle">Materii cele mai folosite</h2>

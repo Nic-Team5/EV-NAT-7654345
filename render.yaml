@@ -12,10 +12,8 @@ services:
         sync: false
       - key: ADMIN_PASS
         sync: false
-      # Pentru disc persistent (plan plătit), decomentează:
-      # - key: DB_PATH
-      #   value: /var/data/exam.db
-    # disk:
-    #   name: date
-    #   mountPath: /var/data
-    #   sizeGB: 1
+      # Baza de date este Firebase Firestore: setează aici JSON-ul contului de serviciu
+      # (sau, alternativ, urcă fișierul ca "Secret File" și folosește
+      # FIREBASE_SERVICE_ACCOUNT_PATH). Vezi .env.example pentru toate variantele.
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false

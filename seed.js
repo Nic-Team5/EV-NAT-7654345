@@ -1461,45 +1461,44 @@ const QUESTIONS = [
 async function seed() {
   await db.init();
 
-  // Golește datele existente (în ordinea dependențelor).
-  for (const table of ['attempts', 'questions', 'exams', 'subjects', 'users', 'sqlite_sequence']) {
-    await db.run(`DELETE FROM ${table}`);
-  }
+  // Documentele din Firestore folosesc ID-uri deterministe pentru materii și seturi
+  // (cheile din seed), ca întrebările să poată referi examenul prin `exam_id`.
+  const subjectDocs = SUBJECTS.map((s, index) => ({
+    id: s.key,
+    name: s.name,
+    type: s.type,
+    order: index
+  }));
 
-  const subjectIds = {};
-  for (const s of SUBJECTS) {
-    const subject = await db.run('INSERT INTO subjects (name, type) VALUES (?, ?)', [s.name, s.type]);
-    subjectIds[s.key] = subject.lastID;
-  }
+  const examDocs = EXAMS.map((e, index) => ({
+    id: e.key,
+    subject_id: e.subject,
+    title: e.title,
+    year: e.year,
+    order: index
+  }));
 
-  const examIds = {};
-  for (const e of EXAMS) {
-    const exam = await db.run(
-      'INSERT INTO exams (subject_id, title, year) VALUES (?, ?, ?)',
-      [subjectIds[e.subject], e.title, e.year]
-    );
-    examIds[e.key] = exam.lastID;
-  }
+  const counters = {};
+  const questionDocs = QUESTIONS.map((q) => {
+    if (!EXAMS.some((e) => e.key === q.exam)) {
+      throw new Error(`Examen necunoscut pentru întrebarea: ${q.question}`);
+    }
+    counters[q.exam] = (counters[q.exam] || 0) + 1;
+    return {
+      exam_id: q.exam,
+      type: q.type,
+      question: q.question,
+      options: JSON.stringify(q.options || []),
+      correct: JSON.stringify(q.correct),
+      hints: q.hints && q.hints.length ? JSON.stringify(q.hints) : null,
+      explanation: q.explanation ?? null,
+      order: counters[q.exam]
+    };
+  });
 
-  for (const q of QUESTIONS) {
-    const examId = examIds[q.exam];
-    if (!examId) throw new Error(`Examen necunoscut pentru întrebarea: ${q.question}`);
-    await db.run(
-      `INSERT INTO questions (exam_id, type, question, options, correct, hints, explanation)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [
-        examId,
-        q.type,
-        q.question,
-        JSON.stringify(q.options || []),
-        JSON.stringify(q.correct),
-        q.hints && q.hints.length ? JSON.stringify(q.hints) : null,
-        q.explanation
-      ]
-    );
-  }
+  await db.replaceSeedData({ subjects: subjectDocs, exams: examDocs, questions: questionDocs });
 
-  console.log(`Seed gata: ${SUBJECTS.length} materii, ${EXAMS.length} seturi, ${QUESTIONS.length} exerciții.`);
+  console.log(`Seed gata: ${subjectDocs.length} materii, ${examDocs.length} seturi, ${questionDocs.length} exerciții.`);
 }
 
 module.exports = { seed };
@@ -1511,7 +1510,7 @@ if (require.main === module) {
   (async () => {
     if (ifEmpty) {
       await db.init();
-      const { n } = await db.get(`SELECT COUNT(*) AS n FROM questions`);
+      const n = await db.countQuestions();
       if (n) {
         console.log('Baza de date are deja exerciții – seed omis.');
         return;
