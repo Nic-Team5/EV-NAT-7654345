@@ -40,7 +40,7 @@ Toate datele aplicației sunt stocate în Cloud Firestore, în colecțiile:
 | `subjects` | `name`, `type`, `order` (ID document = cheia din seed, ex. `en`, `m1`, `m2`) |
 | `exams` | `subject_id`, `title`, `year`, `order` (ID document = ex. `en-2025`) |
 | `questions` | `exam_id`, `type`, `question`, `options` / `correct` / `hints` (ca șiruri JSON), `explanation`, `order` |
-| `attempts` | `user_id` (sau `null` pentru anonim), `exam_id`, `answers` (JSON), `score`, `total`, `city` (opțional, completat de elev), `created_at` |
+| `attempts` | `user_id` (sau `null` pentru anonim), `exam_id`, `answers` (JSON), `score`, `total`, `city` (opțional, detectat automat din IP la trimitere; IP-ul nu este salvat), `created_at` |
 
 Accesul se face exclusiv din server, prin **Firebase Admin SDK** (`db.js`), folosind un cont
 de serviciu. Clientul (browserul) nu citește/scrie direct în Firestore.

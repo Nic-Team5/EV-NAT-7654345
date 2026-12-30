@@ -185,7 +185,7 @@ function normalizeCityKey(city) {
     .replace(/\s+/g, ' ');
 }
 
-// Curăță orașul trimis de elev: text simplu, fără caractere de control, maximum 60 de caractere.
+// Curăță numele orașului: text simplu, fără caractere de control, maximum 60 de caractere.
 function sanitizeCity(value) {
   if (typeof value !== 'string') return null;
   const city = value
@@ -194,6 +194,77 @@ function sanitizeCity(value) {
     .trim()
     .slice(0, 60);
   return city || null;
+}
+
+// ============ Localizare după IP (pentru statisticile pe orașe) ============
+// Orașul este dedus automat din adresa IP a cererii; IP-ul nu este salvat în Firestore.
+// Rezultatul este orientativ (IP-uri de VPN/proxy/rețele mobile pot indica alt oraș).
+const geoCache = new Map();
+const GEO_TTL_MS = 24 * 60 * 60 * 1000;
+const GEO_TIMEOUT_MS = 3500;
+
+function cleanClientIp(raw) {
+  let ip = String(raw || '').trim();
+  if (ip.includes(',')) ip = ip.split(',')[0].trim();
+  if (ip.startsWith('::ffff:')) ip = ip.slice(7);
+  return ip;
+}
+
+function isPrivateIp(ip) {
+  if (!ip) return true;
+  if (ip === '::1' || ip === '127.0.0.1' || ip === '0.0.0.0') return true;
+  if (/^(fe80:|fc|fd)/i.test(ip)) return true;
+  const m = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!m) return false;
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  if (a === 10 || a === 127 || a === 0) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  return false;
+}
+
+async function lookupCityByIp(ip) {
+  const providers = [
+    {
+      url: `https://ipwho.is/${encodeURIComponent(ip)}?fields=success,city`,
+      pick: (data) => (data && data.success ? data.city : null)
+    },
+    {
+      url: `https://freeipapi.com/api/json/${encodeURIComponent(ip)}`,
+      pick: (data) => (data ? data.cityName : null)
+    }
+  ];
+  for (const provider of providers) {
+    try {
+      const res = await fetch(provider.url, {
+        signal: AbortSignal.timeout(GEO_TIMEOUT_MS),
+        headers: { Accept: 'application/json' }
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const city = sanitizeCity(provider.pick(data) || '');
+      if (city) return city;
+    } catch (err) {
+      // Furnizor indisponibil / timeout – încercăm următorul.
+    }
+  }
+  return null;
+}
+
+async function detectCityFromRequest(req) {
+  const ip = cleanClientIp(req.ip || (req.headers['x-forwarded-for'] || ''));
+  if (!ip || isPrivateIp(ip)) return null;
+
+  const cached = geoCache.get(ip);
+  if (cached && cached.expiresAt > Date.now()) return cached.city;
+
+  const city = await lookupCityByIp(ip);
+  geoCache.set(ip, { city, expiresAt: Date.now() + GEO_TTL_MS });
+  if (geoCache.size > 10000) geoCache.delete(geoCache.keys().next().value);
+  return city;
 }
 
 // Statistici agregate din încercări: totaluri, defalcarea pe materii și pe orașe.
@@ -596,7 +667,7 @@ app.post('/api/questions/:id/check', wrap(async (req, res) => {
 
 app.post('/api/exams/:examId/attempts', wrap(async (req, res) => {
   const examId = req.params.examId;
-  const { answers, userId, city } = req.body;
+  const { answers, userId } = req.body;
   if (!answers || typeof answers !== 'object') {
     return res.status(400).json({ error: 'Raspunsurile sunt necesare' });
   }
@@ -620,13 +691,14 @@ app.post('/api/exams/:examId/attempts', wrap(async (req, res) => {
   }
 
   const total = questions.length;
+  const detectedCity = await detectCityFromRequest(req);
   const result = await db.createAttempt({
     user_id: uid,
     exam_id: examId,
     answers: JSON.stringify(answers),
     score,
     total,
-    city: sanitizeCity(city)
+    city: detectedCity
   });
 
   res.json({

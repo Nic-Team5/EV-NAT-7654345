@@ -22,8 +22,6 @@
   const retryWrongBtn = document.getElementById('retryWrongBtn');
   const restartBtn = document.getElementById('restartBtn');
   const wizardNav = document.getElementById('wizardNav');
-  const cityInput = document.getElementById('cityInput');
-  const CITY_KEY = 'mateinteractiv_city';
 
   const MODE_DESC = {
     learn: 'Verifici fiecare răspuns pe loc, primești indicii și explicații și poți reîncerca exercițiile greșite.',
@@ -52,22 +50,6 @@
     } catch (err) {
       console.warn('Firebase Analytics:', err);
     }
-  }
-
-  // ---- Orașul elevului (se păstrează în browser, o singură dată) ----
-  function getCity() {
-    return cityInput ? cityInput.value.trim() : '';
-  }
-
-  function initCityField() {
-    if (!cityInput) return;
-    try {
-      const saved = localStorage.getItem(CITY_KEY);
-      if (saved) cityInput.value = saved;
-    } catch (err) { /* localStorage indisponibil */ }
-    cityInput.addEventListener('input', () => {
-      try { localStorage.setItem(CITY_KEY, cityInput.value.trim()); } catch (err) { /* ignoră */ }
-    });
   }
 
   function getAnswer(card) {
@@ -278,9 +260,7 @@
     const ok = order.filter((i) => state[i].checked && state[i].correct).length;
     const wrong = order.filter((i) => state[i].everWrong).length;
     const pct = order.length ? Math.round((ok / order.length) * 100) : 0;
-    const summaryEvent = { examId, score: ok, total: order.length, percent: pct };
-    if (getCity()) summaryEvent.city = getCity();
-    trackEvent('exam_completed', summaryEvent);
+    trackEvent('exam_completed', { examId, score: ok, total: order.length, percent: pct });
     summaryScore.textContent = ok + ' / ' + order.length;
     summaryText.textContent = pct + '% corecte' + (wrong ? ' · ' + wrong + ' exerciții de reluat' : ' · felicitări, totul corect!');
     retryWrongBtn.classList.toggle('hidden', wrong === 0);
@@ -327,19 +307,13 @@
       alert('Te rugăm să răspunzi la cel puțin o întrebare.');
       return;
     }
-    const city = getCity();
-    if (cityInput && !city) {
-      alert('Te rugăm să scrii orașul tău (o singură dată) ca să calculăm statisticile pe orașe.');
-      cityInput.focus();
-      return;
-    }
     if (!confirm('Finalizezi simularea? Vei primi scorul și explicațiile.')) return;
     nextBtn.disabled = true;
     try {
       const res = await fetch('/api/exams/' + examId + '/attempts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers, city })
+        body: JSON.stringify({ answers })
       });
       const data = await res.json();
       if (!res.ok || !data.attemptId) throw new Error(data.error || 'Răspuns invalid');
@@ -350,7 +324,6 @@
         percent: data.percentage,
         attemptId: data.attemptId
       };
-      if (city) completedEvent.city = city;
       trackEvent('exam_completed', completedEvent);
       window.location.href = '/result/' + data.attemptId;
     } catch (err) {
@@ -421,9 +394,6 @@
     goTo(0);
   });
 
-  initCityField();
   goTo(0);
-  const startEvent = { examId };
-  if (getCity()) startEvent.city = getCity();
-  trackEvent('exam_started', startEvent);
+  trackEvent('exam_started', { examId });
 })();
