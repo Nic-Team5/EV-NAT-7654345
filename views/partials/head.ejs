@@ -6,17 +6,36 @@
   <title><%= title %> | MateInteractiv</title>
   <meta name="description" content="<%= metaDescription %>">
   <meta name="robots" content="<%= metaRobots %>">
+  <meta name="theme-color" content="#4f46e5">
   <link rel="canonical" href="<%= canonicalUrl %>">
+
+  <!-- Favicons & Manifest -->
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+
+  <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MateInteractiv">
   <meta property="og:locale" content="ro_RO">
   <meta property="og:title" content="<%= title %> | MateInteractiv">
   <meta property="og:description" content="<%= metaDescription %>">
   <meta property="og:url" content="<%= canonicalUrl %>">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="<%= siteUrl %>/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<%= title %> | MateInteractiv">
+  <meta name="twitter:description" content="<%= metaDescription %>">
+  <meta name="twitter:image" content="<%= siteUrl %>/og-image.png">
+
   <script type="application/ld+json">
     <%- JSON.stringify(siteStructuredData).replace(/</g, '\\u003c') %>
   </script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">

@@ -1,7 +1,7 @@
 {
   "name": "mate-interactiv",
   "version": "2.0.0",
-  "description": "Aplicație web interactivă de antrenament la matematică (Evaluarea Națională + Bacalaureat M1/M2)",
+  "description": "AplicaÈ›ie web interactivÄƒ de antrenament la matematicÄƒ (Evaluarea NaÈ›ionalÄƒ + Bacalaureat M1/M2)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

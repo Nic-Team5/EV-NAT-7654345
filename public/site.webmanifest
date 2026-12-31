@@ -1,0 +1,24 @@
+{
+  "name": "MateInteractiv – Matematică EN și Bac",
+  "short_name": "MateInteractiv",
+  "description": "Exerciții interactive de matematică pentru Evaluarea Națională și Bacalaureat M1/M2, cu indicii și explicații pas cu pas.",
+  "lang": "ro",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
