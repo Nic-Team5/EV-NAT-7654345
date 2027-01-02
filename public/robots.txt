@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mateinteractiv.345747747.xyz/sitemap.xml

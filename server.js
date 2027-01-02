@@ -558,20 +558,6 @@ app.get('/api/admin/cities', isAdminAuthenticated, wrap(async (req, res) => {
   res.json(stats.cityStats);
 }));
 
-// ============ SEO: robots.txt + sitemap.xml ============
-
-app.get('/robots.txt', (req, res) => {
-  res.type('text/plain').send(
-    'User-agent: *\n' +
-    'Allow: /\n' +
-    'Disallow: /admin\n' +
-    'Disallow: /api/\n' +
-    'Disallow: /result/\n' +
-    '\n' +
-    `Sitemap: ${res.locals.siteUrl}/sitemap.xml\n`
-  );
-});
-
 function escapeXml(value) {
   return String(value)
     .replace(/&/g, '&amp;')
