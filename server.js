@@ -431,8 +431,7 @@ app.get('/result/:attemptId', wrap(async (req, res) => {
     attempt,
     review,
     percentage: attempt.total ? Math.round((attempt.score / attempt.total) * 100) : 0,
-    title: 'Rezultatul tău',
-    metaRobots: 'noindex, nofollow'
+    title: 'Rezultatul tău'
   });
 }));
 
@@ -476,7 +475,7 @@ app.post('/api/auth/login', wrap(async (req, res) => {
 // ============ ADMIN ============
 
 app.get('/admin/login', (req, res) => {
-  res.render('admin-login', { title: 'Autentificare Admin', error: null, metaRobots: 'noindex, nofollow' });
+  res.render('admin-login', { title: 'Autentificare Admin', error: null });
 });
 
 app.post('/admin/login', (req, res) => {
@@ -489,8 +488,7 @@ app.post('/admin/login', (req, res) => {
   }
   res.status(401).render('admin-login', {
     title: 'Autentificare Admin',
-    error: 'Utilizator sau parolă incorectă',
-    metaRobots: 'noindex, nofollow'
+    error: 'Utilizator sau parolă incorectă'
   });
 });
 
@@ -512,7 +510,6 @@ app.get('/admin', isAdminAuthenticated, wrap(async (req, res) => {
 
   res.render('admin-dashboard', {
     title: 'Panou Admin',
-    metaRobots: 'noindex, nofollow',
     totalUsers,
     totalExams,
     totalAttempts: stats.totalAttempts,
