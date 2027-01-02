@@ -43,7 +43,10 @@ app.get(/^\/google[a-zA-Z0-9_-]+\.html$/, (req, res, next) => {
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-// Variabile implicite pentru șabloane și SEO.
+app.use((req, res, next) => {
+  res.setHeader('Link', `<${res.locals.siteUrl}/sitemap.xml>; rel="sitemap"`);
+  next();
+});
 app.use((req, res, next) => {
   res.locals.currentPage = '';
   const configuredUrl = (process.env.SITE_URL || '').trim().replace(/\/+$/, '');
