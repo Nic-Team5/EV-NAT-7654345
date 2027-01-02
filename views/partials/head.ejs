@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= title %> | MateInteractiv</title>
   <meta name="description" content="<%= metaDescription %>">
-  <meta name="robots" content="<%= metaRobots %>">
+  <meta name="robots" content="<%= typeof metaRobots !== 'undefined' ? metaRobots : 'index, follow' %>">
   <meta name="theme-color" content="#4f46e5">
   <link rel="canonical" href="<%= canonicalUrl %>">
 
